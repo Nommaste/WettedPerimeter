@@ -1,23 +1,62 @@
-# CanalTools — Automated Wetted Perimeter
+# CanalTools
 
-A custom Civil 3D 2026 command that calculates the wetted perimeter and other cross-sectional hydraulic properties at soil polygon boundary crossings along a canal alignment. Results are exported to CSV with the infiltration characteristics of the soils immediately upstream and downstream of each crossing.
+![Civil 3D 2026](https://img.shields.io/badge/Civil%203D-2026-blue)
+![C%23](https://img.shields.io/badge/language-C%23-512BD4)
+![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4)
+![Platform](https://img.shields.io/badge/platform-Windows-blue)
 
-The tool is intended for the approximately 34-mile canal divided into six separate surface drawings.
+A C# plugin for Autodesk Civil 3D that automates canal cross-sectional hydraulic calculations using TIN surfaces, alignments, and GIS soil data.
+
+CanalTools calculates wetted perimeter at soil boundary crossings and exports hydraulic properties alongside upstream and downstream soil infiltration attributes. It supports workflows in which a long canal is divided into multiple surface drawings.
+
+## Features
+
+- Automated detection of soil boundary crossings along a canal alignment.
+- Wetted perimeter, flow area, water width, and depth calculations.
+- Upstream and downstream soil attribution using Map 3D Object Data.
+- CSV exports with stationing, coordinates, and quality-control flags.
+- Optional Civil 3D sample line generation for visual verification.
+- Support for synchronized alignment and water surface data references.
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `WPTEST` | Calculate wetted perimeter for a single section. |
+| `WETTEDPERIMETER` | Batch-process soil boundary crossings and export hydraulic and soil data. |
+
+> [!IMPORTANT]
+> Review the development status and validate results against source data before using them in engineering calculations.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Requirements](#requirements)
+- [Build and installation](#build-and-installation)
+- [Prepare each canal drawing](#prepare-each-canal-drawing)
+- [Run WETTEDPERIMETER](#run-wettedperimeter)
+- [Calculation method](#calculation-method)
+- [CSV output](#csv-output)
+- [Optional sample lines and validation](#optional-sample-lines-and-validation)
+- [Processing multiple drawings](#processing-multiple-drawings)
+- [Troubleshooting](#troubleshooting)
+- [Development status and limitations](#development-status-and-limitations)
+- [References](#references)
 
 ## Quick start
 
-- [ ] Build and load `CanalTools.dll`.
-- [ ] Open one of the six canal surface drawings.
+- [ ] Install `CanalTools.bundle` (recommended), or load `CanalTools.dll` manually.
+- [ ] Open a canal surface drawing.
 - [ ] Synchronize the master alignment and water surface data references.
 - [ ] Import the soil polygons with Object Data.
 - [ ] Run `WETTEDPERIMETER` for the station range covered by the local canal TIN.
 - [ ] Review the CSV and optionally verify the generated sample lines.
-- [ ] Repeat for the remaining drawings and consolidate the results.
+- [ ] For segmented canals, repeat for the remaining drawings and consolidate the results.
 
-## 1. Requirements
+## Requirements
 
 - Autodesk Civil 3D 2026 with access to AutoCAD Map 3D functionality.
-- .NET 8 SDK and the existing `CanalTools` C# project targeting `net8.0-windows`.
+- .NET 8 SDK and the `CanalTools` C# project targeting `net8.0-windows` (required only when building from source). Users of the compiled bundle do not need the SDK.
 - `WettedPerimeterCommands.cs` — the working single-section `WPTEST` command.
 - `SoilWettedPerimeterCommands.cs` — the automated `WETTEDPERIMETER` command.
 - One continuous canal-center alignment, without station equations.
@@ -27,11 +66,70 @@ The tool is intended for the approximately 34-mile canal divided into six separa
 
 The batch command reads the alignment, surfaces and soil polygons without editing their geometry. It does not require existing profiles, sample lines or section views.
 
-## 2. Install or update the command
+## Build and installation
 
-### 2.1 Add the C# source
+### Option 1: Install the bundle (recommended)
 
-Copy `SoilWettedPerimeterCommands.cs` into the root of the existing `CanalTools` project. Replace the previous version rather than keeping two copies of the class. Leave the working `WPTEST` source and existing project references in place.
+If you have a prebuilt `CanalTools.bundle`, you do not need to build the source code or run `NETLOAD` each time Civil 3D starts.
+
+1. Close Civil 3D.
+2. Obtain the compiled bundle from the project maintainer (or a GitHub release, if published).
+3. Extract it if supplied as a ZIP file. Keep the folder structure intact:
+
+   ```text
+   CanalTools.bundle/
+   ├── PackageContents.xml
+   └── Contents/
+       └── CanalTools.dll
+   ```
+
+4. Copy the entire `CanalTools.bundle` folder into either of these Autodesk application plugin directories:
+
+   | Scope | Installation directory |
+   | --- | --- |
+   | Current user | `%APPDATA%\Autodesk\ApplicationPlugins` |
+   | All users (may require administrator access) | `%PROGRAMDATA%\Autodesk\ApplicationPlugins` |
+
+   Paste the path into Windows File Explorer. Create the `ApplicationPlugins` folder if necessary. Do not install duplicate copies in both locations.
+
+5. Start Civil 3D 2026 and enter `WPTEST` or `WETTEDPERIMETER` to confirm that the plugin loads. Follow your organization's security policy if Autodesk displays a trust prompt.
+
+### Create a bundle from source
+
+After building the Release configuration as described below, create the bundle structure shown above and copy the compiled `CanalTools.dll` from `bin\Release\net8.0-windows` into `Contents`. Include any additional non-Autodesk runtime dependencies if the project requires them. Do not redistribute Autodesk installation assemblies.
+
+Create `PackageContents.xml` at the root of the bundle. The following is an example manifest targeting the AutoCAD 2026 host series used by Civil 3D 2026:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0"
+                    Name="CanalTools"
+                    AppVersion="1.0.0"
+                    Description="Canal hydraulic analysis tools for Civil 3D"
+                    ProductType="Application">
+  <Components>
+    <RuntimeRequirements OS="Win64" Platform="Civil3D"
+                         SeriesMin="R25.1" SeriesMax="R25.1" />
+    <ComponentEntry AppName="CanalTools"
+                    ModuleName="./Contents/CanalTools.dll"
+                    AppType=".Net"
+                    LoadOnAutoCADStartup="True" />
+  </Components>
+</ApplicationPackage>
+```
+
+The manifest is an example, not a verified copy of the repository's existing manifest. Preserve existing package identifiers and version metadata if already configured. Test automatic loading in Civil 3D before distributing the bundle.
+
+**Updating:** Close Civil 3D, replace the installed bundle with the updated version, and restart Civil 3D.
+
+**Uninstalling:** Close Civil 3D and remove `CanalTools.bundle` from the installation directory.
+
+### Option 2: Build from source and load manually
+
+
+### Project source
+
+Open the repository and locate the `CanalTools.csproj` project. Ensure the two command source files are present. If updating an existing checkout manually, replace older versions rather than keeping duplicate command classes.
 
 Example project structure:
 
@@ -44,7 +142,7 @@ CanalTools/
 └── README.md
 ```
 
-### 2.2 Check Autodesk assembly references
+### Check Autodesk assembly references
 
 The project should already reference the AutoCAD and Civil 3D assemblies, including `AcMgd`, `AcDbMgd`, `AcCoreMgd`, `AecBaseMgd` and `AeccDbMgd`.
 
@@ -79,7 +177,7 @@ Add these references to the existing reference `<ItemGroup>` in `CanalTools.cspr
 </Reference>
 ```
 
-### 2.3 Build and load
+### Build and load
 
 1. Save your drawings and fully close Civil 3D if a previous version of the DLL is loaded.
 2. Open PowerShell in the `CanalTools` project folder.
@@ -101,7 +199,7 @@ Add these references to the existing reference `<ItemGroup>` in `CanalTools.cspr
 
 **Updating the plugin:** Closing only the drawing may not release the DLL. Fully exit Civil 3D before rebuilding the same output file.
 
-## 3. Prepare each canal drawing
+## Prepare each canal drawing
 
 | Object | Required setup |
 | --- | --- |
@@ -110,7 +208,7 @@ Add these references to the existing reference `<ItemGroup>` in `CanalTools.cspr
 | Canal alignment | Data reference to the same continuous master alignment in every drawing. |
 | Soil polygons | Native, locally selectable polygons with Map Object Data. |
 
-### 3.1 Alignment and surfaces
+### Alignment and surfaces
 
 - [ ] Preserve the original water-surface feature line; it is not replaced by the alignment.
 - [ ] Synchronize the alignment and water surface data references.
@@ -121,9 +219,9 @@ Add these references to the existing reference `<ItemGroup>` in `CanalTools.cspr
 
 The station range describes the reach to process, not the flow direction. Always enter the lower numerical station first, even if the canal flows toward decreasing stations.
 
-### 3.2 Import the soil polygons
+### Import the soil polygons
 
-Use the shapefile `SoilsbyCapacity_CanalIntersects.shp`.
+Use a soil polygon shapefile containing the required infiltration attributes. The original project uses `SoilsbyCapacity_CanalIntersects.shp`.
 
 Keep its associated files, particularly `.shx`, `.dbf` and `.prj`, beside it with matching base filenames. The DBF contains attribute values; the PRJ describes the source coordinate system. Verify the documented infiltration units separately if they are not stated in the data.
 
@@ -137,9 +235,9 @@ Keep its associated files, particularly `.shx`, `.dbf` and `.prj`, beside it wit
 
 The tool also supports closed, straight-segment lightweight polylines (`LWPOLYLINE`) with Object Data, but only use them if the soil topology is preserved. Do not explode the polygons into individual boundary lines. Soil geometry must be planar in WCS XY at elevation zero.
 
-**Can the soils be an Xref?** Not directly for this command. It reads native polygon entities and Object Data from the active drawing. An Xref can be useful for visual coordination, but does not replace a local import. Import the relevant soil polygons into each of the six calculation drawings, including the polygons on both sides of crossings near the reach limits. Avoid importing duplicates on overlapping layers.
+**Can the soils be an Xref?** Not directly for this command. It reads native polygon entities and Object Data from the active drawing. An Xref can be useful for visual coordination, but does not replace a local import. Import the relevant soil polygons into each calculation drawing, including the polygons on both sides of crossings near the reach limits. Avoid importing duplicates on overlapping layers.
 
-## 4. Run WETTEDPERIMETER
+## Run WETTEDPERIMETER
 
 Enter:
 
@@ -185,7 +283,7 @@ For a hypothetical reach between stations 125+00 and 150+00 with flow toward dec
 
 The CSV will be ordered downstream, from higher to lower station, in this example. These are illustrative inputs; use actual station limits and verified field names for the project.
 
-## 5. Calculation method
+## Calculation method
 
 1. Read the selected polygons and their Object Data.
 2. Intersect the polygon boundary loops with the alignment.
@@ -212,7 +310,7 @@ Water surface --X-------------------------X--
 
 Wetted perimeter follows the submerged ground, including the bottom and side slopes; it does not include the free water surface.
 
-## 6. CSV output
+## CSV output
 
 Each row represents a unique alignment/boundary contact in the requested station range. A contact without a confirmed change in soil polygon is retained for review but its hydraulics are not calculated.
 
@@ -253,7 +351,7 @@ Unavailable hydraulic results and missing or invalid infiltration values are bla
 
 Distance to the next contact is not a guarantee that both sections are valid. The final non-tangent row has no next-section distance in that export.
 
-## 7. Optional sample lines and validation
+## Optional sample lines and validation
 
 When enabled, the tool attempts to create a new sample line group named `WP_Soil_<timestamp>` with sample lines named `WP-0001`, `WP-0002`, etc. Both chosen TINs are enabled as section sources. Only rows with successful hydraulic geometry are used; inspect soil warnings separately.
 
@@ -269,11 +367,11 @@ For a first run, use a small reach with three to five known crossings:
 - [ ] Check that the outer water surface is not causing off-channel lengths to be counted.
 - [ ] Inspect questionable TIN coverage and all `REVIEW` rows.
 
-## 8. Process all six drawings
+## Processing multiple drawings
 
-Repeat the same procedure for every canal TIN drawing, using the same master alignment, water model, soil schema, documented infiltration units and actual flow direction.
+For canals divided into multiple surface drawings, repeat the same procedure for every canal TIN drawing, using the same master alignment, water model, soil schema, documented infiltration units and actual flow direction.
 
-Use separate CSV filenames, for example:
+Use separate CSV filenames. The original 34-mile canal workflow uses six surface drawings, for example:
 
 ```text
 Section_01_WettedPerimeter.csv
@@ -286,7 +384,7 @@ Section_06_WettedPerimeter.csv
 
 After all runs:
 
-1. Append the six CSVs into one dataset, preserving the drawing and source columns.
+1. Append the individual CSVs into one dataset, preserving the drawing and source columns.
 2. Review duplicate or nearly coincident stations at overlapping drawing limits. Retain the best verified result; do not blindly average competing results.
 3. Resolve coverage gaps, conflicting soil assignments and invalid rows.
 4. Sort the accepted crossings in the actual downstream direction.
@@ -295,13 +393,13 @@ After all runs:
 
 The command does not calculate seepage losses, add reach-end cross sections automatically or merge multiple drawing exports. Those are separate analysis steps. Do not treat a soil-boundary-only export as complete reach coverage without checking endpoints and any missing crossings.
 
-## 9. Troubleshooting
+## Troubleshooting
 
 | Symptom | Suggested action |
 | --- | --- |
 | Build fails because the DLL is locked | Save and exit all Civil 3D/AutoCAD sessions using the plugin; rebuild. |
 | Map or MPolygon assembly not found | Confirm the two DLL paths and the Autodesk version in the project references. |
-| Unknown command | Confirm NETLOAD loaded the latest successful build; inspect the command-line errors. |
+| Unknown command | For bundle installations, check the folder structure, manifest, host version, `APPAUTOLOAD` settings and security prompts. Restart Civil 3D. For manual installations, confirm `NETLOAD` loaded the latest successful build. Inspect command-line errors. |
 | Reference invalid or stale | Resolve and synchronize the alignment or surface data shortcut. |
 | No Object Data tables | Reimport soils with Create Object Data enabled; verify data in the active drawing. |
 | Soil objects cannot be selected | Use local native polygons instead of an Xref, FDO-only display, exploded lines or unsupported geometry. |
@@ -314,11 +412,10 @@ The command does not calculate seepage losses, add reach-end cross sections auto
 | Sample lines not created | Check alignment reference and section-source availability; use the saved CSV and create sample lines manually if necessary. |
 | Existing CSV filename | Choose a different output filename; the tool protects existing results from overwriting. |
 
-## 10. Development status and limitations
+## Development status and limitations
 
-- `WPTEST` has been successfully compiled and run in Civil 3D.
-- The updated `WETTEDPERIMETER` source has been prepared, but its build and runtime behavior in Civil 3D 2026 with the Map DLLs still need to be verified on the user's computer.
-- The exact soil infiltration field, measurement units and source CRS still need confirmation using the shapefile companion files and documentation.
+- `WPTEST` has been successfully compiled and run in Civil 3D 2026.
+- The updated `WETTEDPERIMETER` source has been successfully compiled and run in Civil 3D 2026.
 - The tool requires feet-based drawing units and an alignment without station equations.
 - The software checks reported TIN breakpoints and intermediate elevations, but these checks are not an exhaustive validation of all surface coverage or GIS topology. Inspect coincident boundaries and very narrow or irregular polygons.
 - Data-referenced alignment sample line creation should be tested before a full-canal run.

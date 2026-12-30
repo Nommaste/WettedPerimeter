@@ -1,0 +1,37 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage
+    SchemaVersion="1.0"
+    Name="CanalTools"
+    AppVersion="1.0.0"
+    Description="Canal engineering and analysis tools"
+    Author="Ammon Wallace"
+    ProductType="Application">
+
+    <Components>
+
+        <RuntimeRequirements
+            OS="Win64"
+            Platform="Civil3D"
+            SeriesMin="R25.1"
+            SeriesMax="R25.1" />
+
+        <ComponentEntry
+            AppName="CanalTools"
+            Version="1.0.0"
+            ModuleName="./Contents/CanalTools.dll"
+            AppType=".Net"
+            LoadOnCommandInvocation="True"
+            LoadOnAutoCADStartup="False">
+
+            <Commands GroupName="CanalToolsCommands">
+                <Command
+                    Global="WETTEDPERIMETER"
+                    Local="WETTEDPERIMETER" />
+            </Commands>
+
+        </ComponentEntry>
+
+    </Components>
+
+</ApplicationPackage>
