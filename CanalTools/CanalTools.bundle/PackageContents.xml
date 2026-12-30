@@ -1,12 +1,12 @@
-
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ApplicationPackage
     SchemaVersion="1.0"
     Name="CanalTools"
     AppVersion="1.0.0"
     Description="Canal engineering and analysis tools"
     Author="Ammon Wallace"
-    ProductType="Application">
+    ProductType="Application"
+    ProductCode="{8C9F5E24-12D7-4B63-A810-39F6D25E7C41}">
 
     <Components>
 
@@ -20,9 +20,9 @@
             AppName="CanalTools"
             Version="1.0.0"
             ModuleName="./Contents/CanalTools.dll"
-            AppType=".Net"
-            LoadOnCommandInvocation="True"
-            LoadOnAutoCADStartup="False">
+            AppType=".NET"
+            LoadOnAutoCADStartup="True"
+            LoadOnCommandInvocation="False">
 
             <Commands GroupName="CanalToolsCommands">
                 <Command
@@ -35,3 +35,4 @@
     </Components>
 
 </ApplicationPackage>
+
