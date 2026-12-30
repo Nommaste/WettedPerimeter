@@ -32,7 +32,8 @@ CanalTools calculates wetted perimeter at soil boundary crossings and exports hy
 
 - [Quick start](#quick-start)
 - [Requirements](#requirements)
-- [Build and installation](#build-and-installation)
+- [Installation](#installation)
+- [Building from source](#building-from-source)
 - [Prepare each canal drawing](#prepare-each-canal-drawing)
 - [Run WETTEDPERIMETER](#run-wettedperimeter)
 - [Calculation method](#calculation-method)
@@ -66,9 +67,11 @@ CanalTools calculates wetted perimeter at soil boundary crossings and exports hy
 
 The batch command reads the alignment, surfaces and soil polygons without editing their geometry. It does not require existing profiles, sample lines or section views.
 
-## Build and installation
+---
 
-### Option 1: Install the bundle (recommended)
+## Installation
+
+### Option 1: Install the prebuilt bundle (recommended)
 
 If you have a prebuilt `CanalTools.bundle`, you do not need to build the source code or run `NETLOAD` each time Civil 3D starts.
 
@@ -94,38 +97,23 @@ If you have a prebuilt `CanalTools.bundle`, you do not need to build the source 
 
 5. Start Civil 3D 2026 and enter `WPTEST` or `WETTEDPERIMETER` to confirm that the plugin loads. Follow your organization's security policy if Autodesk displays a trust prompt.
 
-### Create a bundle from source
+### Option 2: Load manually (no build required)
 
-After building the Release configuration as described below, create the bundle structure shown above and copy the compiled `CanalTools.dll` from `bin\Release\net8.0-windows` into `Contents`. Include any additional non-Autodesk runtime dependencies if the project requires them. Do not redistribute Autodesk installation assemblies.
+For an existing compiled DLL, enter `NETLOAD`, select `CanalTools.dll` from the bundle Contents folder, and run the desired command. Repeat after restarting Civil 3D. This is also a useful diagnostic if automatic loading fails.
 
-Create `PackageContents.xml` at the root of the bundle. The following is an example manifest targeting the AutoCAD 2026 host series used by Civil 3D 2026:
+---
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<ApplicationPackage SchemaVersion="1.0"
-                    Name="CanalTools"
-                    AppVersion="1.0.0"
-                    Description="Canal hydraulic analysis tools for Civil 3D"
-                    ProductType="Application">
-  <Components>
-    <RuntimeRequirements OS="Win64" Platform="Civil3D"
-                         SeriesMin="R25.1" SeriesMax="R25.1" />
-    <ComponentEntry AppName="CanalTools"
-                    ModuleName="./Contents/CanalTools.dll"
-                    AppType=".Net"
-                    LoadOnAutoCADStartup="True" />
-  </Components>
-</ApplicationPackage>
-```
+### Updating CanalTools
 
-The manifest is an example, not a verified copy of the repository's existing manifest. Preserve existing package identifiers and version metadata if already configured. Test automatic loading in Civil 3D before distributing the bundle.
+Close Civil 3D, replace the installed bundle with the updated version, and restart Civil 3D.
 
-**Updating:** Close Civil 3D, replace the installed bundle with the updated version, and restart Civil 3D.
+### Uninstalling CanalTools
 
-**Uninstalling:** Close Civil 3D and remove `CanalTools.bundle` from the installation directory.
+Close Civil 3D and remove `CanalTools.bundle` from the installation directory.
 
-### Option 2: Build from source and load manually
+---
 
+## Building from source
 
 ### Project source
 
@@ -177,7 +165,7 @@ Add these references to the existing reference `<ItemGroup>` in `CanalTools.cspr
 </Reference>
 ```
 
-### Build and load
+### Build and test the DLL
 
 1. Save your drawings and fully close Civil 3D if a previous version of the DLL is loaded.
 2. Open PowerShell in the `CanalTools` project folder.
@@ -198,6 +186,33 @@ Add these references to the existing reference `<ItemGroup>` in `CanalTools.cspr
 7. Enter `WPTEST` to test a single section or `WETTEDPERIMETER` to run the batch command.
 
 **Updating the plugin:** Closing only the drawing may not release the DLL. Fully exit Civil 3D before rebuilding the same output file.
+
+Rebuild only after changing C# code or build configuration. Editing the XML, copying the DLL, or installing the bundle does not require rebuilding. After a successful build, copy the new DLL from the build output into the original bundle's `Contents` folder, then reinstall the bundle. The original project bundle and the installed AppData bundle are separate copies; edits to one do not update the other.
+
+### Create a bundle from source
+
+After building the Release configuration as described above, create the bundle structure shown above and copy the compiled `CanalTools.dll` from `bin\Release\net8.0-windows` into `Contents`. Include any additional non-Autodesk runtime dependencies if the project requires them. Do not redistribute Autodesk installation assemblies.
+
+Use the repository's `CanalTools.bundle/PackageContents.xml` manifest. The installed manifest should target Civil 3D 2026 (`R25.1`) and reference `./Contents/CanalTools.dll`. Preserve existing package identifiers.
+
+### Install and test the bundle
+
+From the folder containing `CanalTools.bundle`, install or update it with Civil 3D closed:
+
+```powershell
+$destination = "$env:APPDATA\Autodesk\ApplicationPlugins"
+New-Item -ItemType Directory -Path $destination -Force
+Copy-Item ".\CanalTools.bundle" $destination -Recurse -Force
+```
+
+Validate the installed manifest:
+
+```powershell
+$path = "$destination\CanalTools.bundle\PackageContents.xml"
+[xml](Get-Content -Raw $path)
+```
+
+A successful parse confirms XML syntax only, not Autodesk manifest compatibility. Restart Civil 3D and test both commands without `NETLOAD`. Automatic loading has not yet been confirmed.
 
 ## Prepare each canal drawing
 
@@ -412,8 +427,20 @@ The command does not calculate seepage losses, add reach-end cross sections auto
 | Sample lines not created | Check alignment reference and section-source availability; use the saved CSV and create sample lines manually if necessary. |
 | Existing CSV filename | Choose a different output filename; the tool protects existing results from overwriting. |
 
+### Bundle loading diagnostics
+
+If `NETLOAD` works but automatic loading fails:
+
+1. Confirm the installed bundle contains `PackageContents.xml` and `Contents/CanalTools.dll`.
+2. Check `ACADVER` (Civil 3D 2026 uses 25.1) and `APPAUTOLOAD` (normally 14; 15 enables additional diagnostic messages).
+3. Run `APPAUTOLOADER`, select Reload or List as available, and inspect the F2 command history.
+4. If `InvalidXml` appears, validate the installed manifest with PowerShell as shown above.
+5. Inspect trusted paths using `(getvar "TRUSTEDPATHS")` in Civil 3D. If required, ask IT to approve the plugin directory. Do not disable security settings.
+6. Restart and test without `NETLOAD`. If automatic loading still fails, inspect the manifest and diagnostic output before rebuilding.
+
 ## Development status and limitations
 
+- Manual DLL loading using `NETLOAD` has been confirmed. PowerShell XML validation passed; automatic loading remains unconfirmed.
 - `WPTEST` has been successfully compiled and run in Civil 3D 2026.
 - The updated `WETTEDPERIMETER` source has been successfully compiled and run in Civil 3D 2026.
 - The tool requires feet-based drawing units and an alignment without station equations.
