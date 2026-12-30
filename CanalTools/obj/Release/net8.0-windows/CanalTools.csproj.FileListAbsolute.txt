@@ -1,0 +1,12 @@
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\bin\Release\net8.0-windows\CanalTools.deps.json
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\bin\Release\net8.0-windows\CanalTools.dll
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\bin\Release\net8.0-windows\CanalTools.pdb
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\CanalTools.csproj.AssemblyReference.cache
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\CanalTools.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\CanalTools.AssemblyInfoInputs.cache
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\CanalTools.AssemblyInfo.cs
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\CanalTools.csproj.CoreCompileInputs.cache
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\CanalTools.dll
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\refint\CanalTools.dll
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\CanalTools.pdb
+C:\Users\ammon.wallace\Documents\Civil3d Tools\CanalTools\obj\Release\net8.0-windows\ref\CanalTools.dll

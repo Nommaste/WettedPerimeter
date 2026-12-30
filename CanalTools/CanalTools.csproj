@@ -1,0 +1,51 @@
+﻿
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AutodeskPath>C:\Program Files\Autodesk\AutoCAD 2026</AutodeskPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+
+    <Reference Include="AcMgd">
+      <HintPath>$(AutodeskPath)\AcMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <Reference Include="AcDbMgd">
+      <HintPath>$(AutodeskPath)\AcDbMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <Reference Include="AcCoreMgd">
+      <HintPath>$(AutodeskPath)\AcCoreMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <Reference Include="AecBaseMgd">
+      <HintPath>$(AutodeskPath)\ACA\AecBaseMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <Reference Include="AeccDbMgd">
+      <HintPath>$(AutodeskPath)\C3D\AeccDbMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <Reference Include="ManagedMapApi">
+    <HintPath>$(AutodeskPath)\Map\ManagedMapApi.dll</HintPath>
+    <Private>false</Private>
+    </Reference>
+
+    <Reference Include="AcMPolygonMGD">
+    <HintPath>$(AutodeskPath)\AcMPolygonMGD.dll</HintPath>
+    <Private>false</Private>
+    </Reference>
+
+  </ItemGroup>
+
+</Project>
